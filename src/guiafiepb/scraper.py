@@ -36,6 +36,31 @@ def decode_cloudflare_email(encoded: str) -> str:
         return ""
 
 
+def format_cnpj(cnpj: str) -> str:
+    """
+    Format CNPJ to Brazilian standard: nn.nnn.nnn/nnnn-nn
+
+    Args:
+        cnpj: Raw CNPJ string (14 digits)
+
+    Returns:
+        Formatted CNPJ string
+    """
+    if not cnpj:
+        return ""
+
+    # Remove any existing formatting
+    cnpj_clean = "".join(filter(str.isdigit, cnpj))
+
+    # Check if we have exactly 14 digits
+    if len(cnpj_clean) != 14:
+        return cnpj  # Return original if not valid
+
+    # Format: nn.nnn.nnn/nnnn-nn
+    formatted = f"{cnpj_clean[:2]}.{cnpj_clean[2:5]}.{cnpj_clean[5:8]}/{cnpj_clean[8:12]}-{cnpj_clean[12:14]}"
+    return formatted
+
+
 class FIEPBScraper:
     """Scraper for FIEPB industrial guide companies."""
 
@@ -154,7 +179,8 @@ class FIEPBScraper:
             return ""
 
         # Extract fields using b tags
-        data["cnpj"] = get_field_value("CNPJ")
+        cnpj_raw = get_field_value("CNPJ")
+        data["cnpj"] = format_cnpj(cnpj_raw)
         data["inscricao_estadual"] = get_field_value("Inscrição Estadual")
         data["porte"] = get_field_value("Porte")
 

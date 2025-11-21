@@ -97,7 +97,7 @@ O scraper extrai as seguintes informações de cada empresa:
 - ID
 - Nome da empresa (razão social)
 - Nome fantasia (quando disponível, em coluna separada)
-- CNPJ
+- CNPJ (formatado automaticamente: nn.nnn.nnn/nnnn-nn)
 - Inscrição estadual
 - Porte da empresa
 - CNAE código (ex: 4120-4/00)
