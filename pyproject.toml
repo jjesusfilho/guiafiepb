@@ -1,0 +1,21 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "guiafiepb"
+version = "0.1.0"
+description = "A Python package for FIEPB guide"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "requests>=2.31.0",
+    "beautifulsoup4>=4.12.0",
+    "lxml>=5.0.0",
+]
+
+[project.scripts]
+guiafiepb = "guiafiepb.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/guiafiepb"]
