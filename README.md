@@ -26,9 +26,18 @@ pip install git+https://github.com/yourusername/guiafiepb.git
 
 ### Linha de comando
 
-O pacote fornece um comando CLI que aceita uma lista de IDs de empresas:
+O pacote fornece um comando CLI que aceita uma lista de IDs de empresas ou busca automaticamente todos os IDs:
 
 ```bash
+# Buscar TODAS as empresas automaticamente
+guiafiepb --all
+
+# Buscar todas a partir de um ID específico
+guiafiepb --all --start-id 100
+
+# Ajustar quantos IDs consecutivos não encontrados antes de parar (default: 20)
+guiafiepb --all --max-missing 50
+
 # Buscar empresas com IDs específicos
 guiafiepb --ids 1,2,3,4,5
 

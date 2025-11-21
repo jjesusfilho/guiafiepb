@@ -88,6 +88,15 @@ Exemplos de uso:
   # Buscar IDs de um arquivo
   guiafiepb --file ids.txt
 
+  # Buscar TODAS as empresas automaticamente
+  guiafiepb --all
+
+  # Buscar todas a partir de um ID específico
+  guiafiepb --all --start-id 100
+
+  # Ajustar quantos IDs não encontrados antes de parar
+  guiafiepb --all --max-missing 50
+
   # Especificar formato de saída
   guiafiepb --ids 1-10 --format json --output empresas.json
 
@@ -106,6 +115,26 @@ Exemplos de uso:
         "--file",
         type=str,
         help="Arquivo com lista de IDs (um por linha ou separados por vírgula)",
+    )
+
+    parser.add_argument(
+        "--all",
+        action="store_true",
+        help="Buscar todos os IDs automaticamente até não encontrar mais empresas",
+    )
+
+    parser.add_argument(
+        "--start-id",
+        type=int,
+        default=1,
+        help="ID inicial quando usar --all (default: 1)",
+    )
+
+    parser.add_argument(
+        "--max-missing",
+        type=int,
+        default=20,
+        help="Número de IDs consecutivos não encontrados para parar quando usar --all (default: 20)",
     )
 
     parser.add_argument(
@@ -134,32 +163,42 @@ Exemplos de uso:
 
     args = parser.parse_args()
 
-    # Validate that either --ids or --file is provided
-    if not args.ids and not args.file:
+    # Validate that at least one source is provided
+    if not args.ids and not args.file and not args.all:
         parser.print_help()
-        print("\n❌ Erro: Você deve especificar --ids ou --file\n")
+        print("\n❌ Erro: Você deve especificar --ids, --file, ou --all\n")
         sys.exit(1)
 
-    # Parse IDs
-    if args.file:
-        company_ids = read_ids_from_file(args.file)
+    # Initialize scraper
+    scraper = FIEPBScraper(delay=args.delay)
+
+    # Fetch companies based on mode
+    if args.all:
+        # Fetch all companies automatically
+        companies = scraper.fetch_all(
+            start_id=args.start_id,
+            max_consecutive_missing=args.max_missing
+        )
     else:
-        try:
-            company_ids = parse_ids(args.ids)
-        except ValueError as e:
-            print(f"❌ Erro ao processar IDs: {e}")
+        # Parse IDs from --ids or --file
+        if args.file:
+            company_ids = read_ids_from_file(args.file)
+        else:
+            try:
+                company_ids = parse_ids(args.ids)
+            except ValueError as e:
+                print(f"❌ Erro ao processar IDs: {e}")
+                sys.exit(1)
+
+        if not company_ids:
+            print("❌ Nenhum ID válido fornecido")
             sys.exit(1)
 
-    if not company_ids:
-        print("❌ Nenhum ID válido fornecido")
-        sys.exit(1)
+        print(f"🔍 Buscando {len(company_ids)} empresa(s)...")
+        print(f"⏱️  Delay entre requisições: {args.delay}s\n")
 
-    print(f"🔍 Buscando {len(company_ids)} empresa(s)...")
-    print(f"⏱️  Delay entre requisições: {args.delay}s\n")
-
-    # Scrape data
-    scraper = FIEPBScraper(delay=args.delay)
-    companies = scraper.fetch_multiple(company_ids)
+        # Scrape data
+        companies = scraper.fetch_multiple(company_ids)
 
     if not companies:
         print("\n❌ Nenhuma empresa encontrada")

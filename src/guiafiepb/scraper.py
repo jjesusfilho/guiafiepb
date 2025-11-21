@@ -310,3 +310,44 @@ class FIEPBScraper:
                 print(f"  ✗ Empresa não encontrada")
 
         return companies
+
+    def fetch_all(self, start_id: int = 1, max_consecutive_missing: int = 20) -> list[Dict[str, str]]:
+        """
+        Fetch all companies starting from start_id until max_consecutive_missing not found.
+
+        Args:
+            start_id: ID to start from (default: 1)
+            max_consecutive_missing: Stop after this many consecutive IDs not found (default: 20)
+
+        Returns:
+            List of company data dictionaries
+        """
+        companies = []
+        current_id = start_id
+        consecutive_missing = 0
+        total_found = 0
+
+        print(f"🔍 Buscando todas as empresas a partir do ID {start_id}...")
+        print(f"⏱️  Delay entre requisições: {self.delay}s")
+        print(f"🛑 Parando após {max_consecutive_missing} IDs consecutivos não encontrados\n")
+
+        while consecutive_missing < max_consecutive_missing:
+            print(f"Buscando ID {current_id} (encontradas: {total_found}, consecutivas não encontradas: {consecutive_missing})...")
+
+            company_data = self.fetch_company(current_id)
+
+            if company_data:
+                companies.append(company_data)
+                total_found += 1
+                consecutive_missing = 0  # Reset counter
+                print(f"  ✓ Encontrada: {company_data.get('nome', 'N/A')}")
+            else:
+                consecutive_missing += 1
+                print(f"  ✗ Empresa não encontrada")
+
+            current_id += 1
+
+        print(f"\n🛑 Parando após {max_consecutive_missing} IDs consecutivos não encontrados")
+        print(f"✓ Total de empresas encontradas: {total_found}")
+
+        return companies
