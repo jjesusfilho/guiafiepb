@@ -97,6 +97,12 @@ Exemplos de uso:
   # Ajustar quantos IDs não encontrados antes de parar
   guiafiepb --all --max-missing 50
 
+  # Salvar IDs não encontrados em arquivo
+  guiafiepb --ids 1-100 --show-missing
+
+  # Buscar todas e salvar IDs não encontrados
+  guiafiepb --all --show-missing
+
   # Especificar formato de saída
   guiafiepb --ids 1-10 --format json --output empresas.json
 
@@ -161,6 +167,12 @@ Exemplos de uso:
         help="Delay em segundos entre requisições (default: 1.0)",
     )
 
+    parser.add_argument(
+        "--show-missing",
+        action="store_true",
+        help="Salvar arquivo com IDs não encontrados",
+    )
+
     args = parser.parse_args()
 
     # Validate that at least one source is provided
@@ -173,11 +185,14 @@ Exemplos de uso:
     scraper = FIEPBScraper(delay=args.delay)
 
     # Fetch companies based on mode
+    missing_ids = []
+
     if args.all:
         # Fetch all companies automatically
-        companies = scraper.fetch_all(
+        companies, missing_ids = scraper.fetch_all(
             start_id=args.start_id,
-            max_consecutive_missing=args.max_missing
+            max_consecutive_missing=args.max_missing,
+            track_missing=args.show_missing
         )
     else:
         # Parse IDs from --ids or --file
@@ -198,7 +213,7 @@ Exemplos de uso:
         print(f"⏱️  Delay entre requisições: {args.delay}s\n")
 
         # Scrape data
-        companies = scraper.fetch_multiple(company_ids)
+        companies, missing_ids = scraper.fetch_multiple(company_ids, track_missing=args.show_missing)
 
     if not companies:
         print("\n❌ Nenhuma empresa encontrada")
@@ -214,6 +229,15 @@ Exemplos de uso:
     if args.format in ["json", "both"]:
         output_json = f"{args.output}.json"
         export_to_json(companies, output_json)
+
+    # Export missing IDs if requested
+    if args.show_missing and missing_ids:
+        missing_file = f"{args.output}_missing.txt"
+        with open(missing_file, "w", encoding="utf-8") as f:
+            for missing_id in missing_ids:
+                f.write(f"{missing_id}\n")
+        print(f"✗ IDs não encontrados salvos em: {missing_file}")
+        print(f"   Total: {len(missing_ids)} IDs")
 
     print("\n✅ Concluído!")
 

@@ -38,6 +38,13 @@ guiafiepb --all --start-id 100
 # Ajustar quantos IDs consecutivos não encontrados antes de parar (default: 20)
 guiafiepb --all --max-missing 50
 
+# Salvar IDs não encontrados em arquivo separado
+guiafiepb --ids 1-100 --show-missing
+# Isso cria um arquivo empresa_fiepb_missing.txt com os IDs não encontrados
+
+# Buscar todas e rastrear IDs não encontrados
+guiafiepb --all --show-missing
+
 # Buscar empresas com IDs específicos
 guiafiepb --ids 1,2,3,4,5
 

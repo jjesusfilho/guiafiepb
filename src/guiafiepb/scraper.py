@@ -98,7 +98,13 @@ class FIEPBScraper:
             if "empresa não encontrada" in response.text.lower() or response.status_code == 404:
                 return None
 
-            return self._parse_company_page(response.text, company_id)
+            company_data = self._parse_company_page(response.text, company_id)
+
+            # Consider company as not found if name is empty
+            if not company_data.get("nome"):
+                return None
+
+            return company_data
 
         except requests.RequestException as e:
             print(f"Erro ao buscar empresa ID {company_id}: {e}")
@@ -285,17 +291,19 @@ class FIEPBScraper:
 
         return data
 
-    def fetch_multiple(self, company_ids: list[int]) -> list[Dict[str, str]]:
+    def fetch_multiple(self, company_ids: list[int], track_missing: bool = False) -> tuple[list[Dict[str, str]], list[int]]:
         """
         Fetch multiple companies by their IDs.
 
         Args:
             company_ids: List of company IDs to fetch
+            track_missing: If True, return list of missing IDs
 
         Returns:
-            List of company data dictionaries
+            Tuple of (list of company data dictionaries, list of missing IDs)
         """
         companies = []
+        missing_ids = []
         total = len(company_ids)
 
         for idx, company_id in enumerate(company_ids, 1):
@@ -307,22 +315,26 @@ class FIEPBScraper:
                 companies.append(company_data)
                 print(f"  ✓ Encontrada: {company_data.get('nome', 'N/A')}")
             else:
+                if track_missing:
+                    missing_ids.append(company_id)
                 print(f"  ✗ Empresa não encontrada")
 
-        return companies
+        return companies, missing_ids
 
-    def fetch_all(self, start_id: int = 1, max_consecutive_missing: int = 20) -> list[Dict[str, str]]:
+    def fetch_all(self, start_id: int = 1, max_consecutive_missing: int = 20, track_missing: bool = False) -> tuple[list[Dict[str, str]], list[int]]:
         """
         Fetch all companies starting from start_id until max_consecutive_missing not found.
 
         Args:
             start_id: ID to start from (default: 1)
             max_consecutive_missing: Stop after this many consecutive IDs not found (default: 20)
+            track_missing: If True, return list of missing IDs
 
         Returns:
-            List of company data dictionaries
+            Tuple of (list of company data dictionaries, list of missing IDs)
         """
         companies = []
+        missing_ids = []
         current_id = start_id
         consecutive_missing = 0
         total_found = 0
@@ -343,11 +355,15 @@ class FIEPBScraper:
                 print(f"  ✓ Encontrada: {company_data.get('nome', 'N/A')}")
             else:
                 consecutive_missing += 1
+                if track_missing:
+                    missing_ids.append(current_id)
                 print(f"  ✗ Empresa não encontrada")
 
             current_id += 1
 
         print(f"\n🛑 Parando após {max_consecutive_missing} IDs consecutivos não encontrados")
         print(f"✓ Total de empresas encontradas: {total_found}")
+        if track_missing:
+            print(f"✗ Total de IDs não encontrados: {len(missing_ids)}")
 
-        return companies
+        return companies, missing_ids
